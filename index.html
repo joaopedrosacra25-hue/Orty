@@ -1,0 +1,72 @@
+import { useState, useEffect, useRef } from "react";
+
+export default function OrtyPro() { const [user, setUser] = useState(""); const [logged, setLogged] = useState(false); const [room, setRoom] = useState(null); const [msg, setMsg] = useState(""); const [chats, setChats] = useState({ "Sala 1": [], "Sala 2": [], "Sala 3": [] });
+
+const chatEndRef = useRef(null);
+
+useEffect(() => { if (chatEndRef.current) { chatEndRef.current.scrollIntoView({ behavior: "smooth" }); } }, [chats, room]);
+
+function login() { if (!user) return; setLogged(true); }
+
+function enterRoom(r) { setRoom(r); }
+
+function sendMsg(text) { if (!text) return;
+
+const newMsg = {
+  user,
+  text,
+  time: new Date().toLocaleTimeString()
+};
+
+setChats(prev => ({
+  ...prev,
+  [room]: [...prev[room], newMsg]
+}));
+
+setMsg("");
+
+}
+
+function voice() { const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SpeechRecognition) { alert("Seu navegador não suporta voz"); return; }
+
+const rec = new SpeechRecognition();
+rec.lang = "pt-BR";
+rec.start();
+
+rec.onresult = (e) => {
+  const text = e.results[0][0].transcript;
+  sendMsg(text);
+};
+
+}
+
+if (!logged) { return ( <div style={styles.container}> <h1 style={styles.title}>Orty</h1> <input placeholder="Seu nome" value={user} onChange={e => setUser(e.target.value)} style={styles.input} /> <button onClick={login} style={styles.button}>Entrar</button> </div> ); }
+
+if (!room) { return ( <div style={styles.container}> <h2>Salas</h2> {["Sala 1", "Sala 2", "Sala 3"].map(r => ( <div key={r} style={styles.room} onClick={() => enterRoom(r)}> {r} </div> ))} </div> ); }
+
+return ( <div style={styles.container}> <h2>{room}</h2>
+
+<div style={styles.chatBox}>
+    {chats[room].map((m, i) => (
+      <div key={i} style={styles.msg}>
+        <b>{m.user}:</b> {m.text} <small>{m.time}</small>
+      </div>
+    ))}
+    <div ref={chatEndRef} />
+  </div>
+
+  <input
+    value={msg}
+    onChange={e => setMsg(e.target.value)}
+    placeholder="Mensagem"
+    style={styles.input}
+  />
+
+  <button onClick={() => sendMsg(msg)} style={styles.button}>Enviar</button>
+  <button onClick={voice} style={styles.button}>🎤 Voz</button>
+  <button onClick={() => setRoom(null)} style={styles.button}>Voltar</button>
+</div>
+
+); }
+
+const styles = { container: { fontFamily: "Arial", background: "#0f0f1a", color: "white", minHeight: "100vh", padding: 20, textAlign: "center" }, title: { color: "#a855f7", fontSize: 40 }, input: { padding: 10, margin: 10, width: "80%", borderRadius: 10, border: "none" }, button: { padding: 10, margin: 5, width: "85%", background: "#7c3aed", color: "white", border: "none", borderRadius: 10 }, room: { background: "#1f1f2e", padding: 15, margin: 10, borderRadius: 10, cursor: "pointer" }, chatBox: { height: 300, overflowY: "auto", background: "#1a1a2b", padding: 10, borderRadius: 10, marginBottom: 10 }, msg: { textAlign: "left", marginBottom: 5 } };
